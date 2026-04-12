@@ -7,6 +7,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 
 public class Host {
     private final ScreenCapture screenCapture;
@@ -16,6 +17,7 @@ public class Host {
     private Thread captureThread;
     private volatile boolean running = false;
     private volatile boolean sessionAccepted = false;
+    private final String sessionPin;
     private HostStatusListener statusListener;
 
     public interface HostStatusListener {
@@ -30,6 +32,14 @@ public class Host {
         this.compressor = new ImageCompressor(Config.COMPRESSION_QUALITY);
         this.inputSimulator = new InputSimulator();
         this.server = new HostServer(Config.DEFAULT_PORT);
+        this.sessionPin = generateSessionPin();
+    }
+
+    private String generateSessionPin() {
+        SecureRandom random = new SecureRandom();
+        int max = (int) Math.pow(10, Config.SESSION_PIN_LENGTH);
+        int value = random.nextInt(max);
+        return String.format("%0" + Config.SESSION_PIN_LENGTH + "d", value);
     }
 
     public void start(HostStatusListener listener) {
@@ -111,11 +121,26 @@ public class Host {
                 if (sessionAccepted)
                     break;
 
-                String version = new String(msg.getData(), StandardCharsets.UTF_8).trim();
+                String payload = new String(msg.getData(), StandardCharsets.UTF_8);
+                String[] parts = payload.split("\\n", 2);
+                String version = parts.length > 0 ? parts[0].trim() : "";
+                String pin = parts.length > 1 ? parts[1].trim() : "";
+
                 if (!Config.VERSION.equals(version)) {
                     try {
                         server.send(new Message(MessageType.CONNECT_REJECT,
                                 ("Version mismatch: host " + Config.VERSION + ", client " + version)
+                                        .getBytes(StandardCharsets.UTF_8)));
+                    } catch (IOException ignored) {
+                    }
+                    stop();
+                    break;
+                }
+
+                if (!sessionPin.equals(pin)) {
+                    try {
+                        server.send(new Message(MessageType.CONNECT_REJECT,
+                                "Invalid session PIN. Ask host for the current PIN."
                                         .getBytes(StandardCharsets.UTF_8)));
                     } catch (IOException ignored) {
                     }
@@ -190,4 +215,5 @@ public class Host {
     public boolean isRunning() { return running; }
     public String getLocalAddress() { return server.getLocalAddress(); }
     public int getPort() { return Config.DEFAULT_PORT; }
+    public String getSessionPin() { return sessionPin; }
 }

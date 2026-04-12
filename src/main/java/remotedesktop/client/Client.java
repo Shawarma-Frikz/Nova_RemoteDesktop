@@ -29,9 +29,9 @@ public class Client {
         void onFrameReceived(int fps);
     }
 
-    public Client(String hostAddress, ScreenViewer viewer) {
+    public Client(String hostAddress, String sessionPin, ScreenViewer viewer) {
         this.viewer = viewer;
-        this.connection = new ClientConnection(hostAddress, Config.DEFAULT_PORT);
+        this.connection = new ClientConnection(hostAddress, Config.DEFAULT_PORT, sessionPin);
         this.decoder = new ImageDecoder();
         this.inputSender = new InputSender(connection);
         this.inputCapture = new InputCapture(inputSender, viewer);

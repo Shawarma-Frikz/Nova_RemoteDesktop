@@ -5,8 +5,10 @@ import remotedesktop.common.Config;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.util.regex.Pattern;
 
 public class MainMenu extends JFrame {
+    private static final Pattern PIN_PATTERN = Pattern.compile("\\d{" + Config.SESSION_PIN_LENGTH + "}");
 
     public MainMenu() {
         setTitle(Config.APP_NAME + " v" + Config.VERSION);
@@ -83,14 +85,39 @@ public class MainMenu extends JFrame {
     }
 
     private void openConnectDialog() {
-        String ip = JOptionPane.showInputDialog(this,
-                "Enter the host's IP address:",
-                "Connect to Remote Host",
-                JOptionPane.QUESTION_MESSAGE);
-        if (ip != null && !ip.trim().isEmpty()) {
-            ClientPanel panel = new ClientPanel(ip.trim());
-            panel.setVisible(true);
+        JTextField ipField = new JTextField();
+        JTextField pinField = new JTextField();
+
+        JPanel form = new JPanel(new GridLayout(0, 1, 0, 8));
+        form.add(new JLabel("Host IP address:"));
+        form.add(ipField);
+        form.add(new JLabel("Session PIN (" + Config.SESSION_PIN_LENGTH + " digits):"));
+        form.add(pinField);
+
+        int choice = JOptionPane.showConfirmDialog(this, form,
+                "Connect to Remote Host", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+        if (choice != JOptionPane.OK_OPTION) {
+            return;
         }
+
+        String ip = ipField.getText() == null ? "" : ipField.getText().trim();
+        String pin = pinField.getText() == null ? "" : pinField.getText().trim();
+
+        if (ip.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter a host IP address.",
+                    "Invalid Input", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        if (!PIN_PATTERN.matcher(pin).matches()) {
+            JOptionPane.showMessageDialog(this,
+                    "Session PIN must be exactly " + Config.SESSION_PIN_LENGTH + " digits.",
+                    "Invalid PIN", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        ClientPanel panel = new ClientPanel(ip, pin);
+        panel.setVisible(true);
     }
 
     private static final class GradientPanel extends JPanel {

@@ -17,11 +17,14 @@ public class ClientPanel extends JFrame {
     private JLabel fpsBadge;
     private JButton disconnectBtn;
     private final String hostAddress;
+    private final String sessionPin;
 
-    public ClientPanel(String hostAddress) {
+    public ClientPanel(String hostAddress, String sessionPin) {
         this.hostAddress = hostAddress;
-        setTitle("Remote View · " + hostAddress + " · " + Config.APP_NAME);
+        this.sessionPin = sessionPin;
+        setTitle("Client Viewport · " + hostAddress + " · " + Config.APP_NAME + " v" + Config.VERSION);
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+        setMinimumSize(new Dimension(1020, 680));
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
@@ -38,15 +41,17 @@ public class ClientPanel extends JFrame {
         JPanel root = new GradientPanel(new BorderLayout(0, 16));
         root.setBorder(new EmptyBorder(18, 18, 18, 18));
 
-        JPanel toolbar = UiTheme.createSurfacePanel(new BorderLayout(12, 0));
-        toolbar.setBorder(new EmptyBorder(14, 16, 14, 16));
+        JPanel topBar = UiTheme.createSurfacePanel(new BorderLayout(12, 0));
+        topBar.setBorder(new EmptyBorder(14, 16, 14, 16));
 
         JPanel hostInfo = new JPanel();
         hostInfo.setOpaque(false);
         hostInfo.setLayout(new BoxLayout(hostInfo, BoxLayout.Y_AXIS));
-        hostInfo.add(UiTheme.createSubtitle("Connected host"));
-        hostInfo.add(Box.createVerticalStrut(4));
+        hostInfo.add(UiTheme.createSubtitle("Remote target"));
+        hostInfo.add(Box.createVerticalStrut(3));
         hostInfo.add(UiTheme.createSectionLabel(hostAddress));
+        hostInfo.add(Box.createVerticalStrut(3));
+        hostInfo.add(UiTheme.createSubtitle("Session PIN: " + sessionPin));
 
         statusBadge = UiTheme.createBadge("Connecting", UiTheme.WARNING, new Color(53, 44, 19));
         fpsBadge = UiTheme.createBadge("FPS --", UiTheme.SUCCESS, new Color(27, 46, 34));
@@ -54,31 +59,57 @@ public class ClientPanel extends JFrame {
         disconnectBtn = UiTheme.createDangerButton("Disconnect");
         disconnectBtn.addActionListener(e -> handleDisconnect());
 
-        JPanel metrics = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        metrics.setOpaque(false);
-        metrics.add(statusBadge);
-        metrics.add(fpsBadge);
-        metrics.add(disconnectBtn);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        actions.setOpaque(false);
+        actions.add(statusBadge);
+        actions.add(fpsBadge);
+        actions.add(disconnectBtn);
 
-        toolbar.add(hostInfo, BorderLayout.WEST);
-        toolbar.add(metrics, BorderLayout.EAST);
+        topBar.add(hostInfo, BorderLayout.WEST);
+        topBar.add(actions, BorderLayout.EAST);
 
         viewer = new ScreenViewer();
-        JPanel viewerCard = UiTheme.createSurfacePanel(new BorderLayout());
-        viewerCard.setBorder(new EmptyBorder(12, 12, 12, 12));
-        viewerCard.add(viewer, BorderLayout.CENTER);
+        JPanel viewerShell = UiTheme.createSurfacePanel(new BorderLayout());
+        viewerShell.setBorder(new EmptyBorder(12, 12, 12, 12));
+        viewerShell.add(viewer, BorderLayout.CENTER);
 
-        JLabel hint = UiTheme.createSubtitle("Click the viewer to capture input. Press Esc to release focus.");
-        hint.setHorizontalAlignment(SwingConstants.CENTER);
+        JPanel sidePanel = UiTheme.createSurfacePanel(new BorderLayout(0, 12));
+        sidePanel.setBorder(new EmptyBorder(16, 16, 16, 16));
+        sidePanel.add(UiTheme.createSectionLabel("Control guide"), BorderLayout.NORTH);
 
-        root.add(toolbar, BorderLayout.NORTH);
-        root.add(viewerCard, BorderLayout.CENTER);
-        root.add(hint, BorderLayout.SOUTH);
+        JPanel tips = new JPanel();
+        tips.setOpaque(false);
+        tips.setLayout(new BoxLayout(tips, BoxLayout.Y_AXIS));
+        tips.add(UiTheme.createSubtitle("- Click viewer to capture keyboard/mouse."));
+        tips.add(Box.createVerticalStrut(8));
+        tips.add(UiTheme.createSubtitle("- Press Esc to release focus quickly."));
+        tips.add(Box.createVerticalStrut(8));
+        tips.add(UiTheme.createSubtitle("- Disconnect before closing this window."));
+        tips.add(Box.createVerticalStrut(12));
+        tips.add(UiTheme.createBadge("Realtime stream", UiTheme.ACCENT, new Color(22, 35, 55)));
+        tips.add(Box.createVerticalStrut(8));
+        tips.add(UiTheme.createBadge("PIN authenticated", UiTheme.SUCCESS, new Color(27, 46, 34)));
+        sidePanel.add(tips, BorderLayout.CENTER);
+
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, viewerShell, sidePanel);
+        split.setOpaque(false);
+        split.setBorder(null);
+        split.setResizeWeight(0.78);
+        split.setDividerSize(9);
+
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setOpaque(false);
+        JLabel hint = UiTheme.createSubtitle("Remote input is active only while this client window is connected.");
+        footer.add(hint, BorderLayout.WEST);
+
+        root.add(topBar, BorderLayout.NORTH);
+        root.add(split, BorderLayout.CENTER);
+        root.add(footer, BorderLayout.SOUTH);
         add(root);
     }
 
     private void connectToHost() {
-        client = new Client(hostAddress, viewer);
+        client = new Client(hostAddress, sessionPin, viewer);
         client.connect(new Client.ClientStatusListener() {
             @Override
             public void onConnected() {
@@ -142,11 +173,13 @@ public class ClientPanel extends JFrame {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            GradientPaint paint = new GradientPaint(0, 0, UiTheme.BACKGROUND, 0, getHeight(), new Color(9, 12, 18));
+            GradientPaint paint = new GradientPaint(0, 0, new Color(11, 16, 24), getWidth(), getHeight(), new Color(6, 10, 17));
             g2.setPaint(paint);
             g2.fillRect(0, 0, getWidth(), getHeight());
-            g2.setColor(new Color(88, 214, 141, 16));
-            g2.fillOval(-90, -40, 220, 220);
+            g2.setColor(new Color(88, 214, 141, 18));
+            g2.fillOval(-110, -80, 280, 280);
+            g2.setColor(new Color(96, 165, 250, 12));
+            g2.fillOval(getWidth() - 180, getHeight() - 180, 240, 240);
             g2.dispose();
         }
     }

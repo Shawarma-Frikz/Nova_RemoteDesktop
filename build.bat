@@ -1,4 +1,5 @@
 @echo off
+setlocal enabledelayedexpansion
 REM build.bat — Build Remote Desktop App on Windows
 
 echo ======================================
@@ -17,7 +18,12 @@ java -version
 
 mkdir out 2>nul
 
-dir /s /b src\*.java > out\sources.txt
+break > out\sources.txt
+for /r src %%f in (*.java) do (
+    set "srcPath=%%f"
+    set "srcPath=!srcPath:\=/!"
+    echo "!srcPath!" >> out\sources.txt
+)
 
 echo Compiling...
 javac -d out @out\sources.txt

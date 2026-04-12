@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 public class ClientConnection implements NetworkHandler {
     private final String hostAddress;
     private final int port;
+    private final String sessionPin;
     private Socket socket;
     private ObjectOutputStream out;
     private ObjectInputStream in;
@@ -16,9 +17,10 @@ public class ClientConnection implements NetworkHandler {
     private volatile boolean connected = false;
     private Thread listenerThread;
 
-    public ClientConnection(String hostAddress, int port) {
+    public ClientConnection(String hostAddress, int port, String sessionPin) {
         this.hostAddress = hostAddress;
         this.port = port;
+        this.sessionPin = sessionPin == null ? "" : sessionPin.trim();
     }
 
     @Override
@@ -36,8 +38,9 @@ public class ClientConnection implements NetworkHandler {
                 socket.getInputStream(), Config.BUFFER_SIZE));
 
         connected = true;
+        String payload = Config.VERSION + "\n" + sessionPin;
         send(new Message(MessageType.CONNECT_REQUEST,
-            Config.VERSION.getBytes(StandardCharsets.UTF_8)));
+            payload.getBytes(StandardCharsets.UTF_8)));
         System.out.println("[Client] Connected to " + hostAddress + ":" + port);
         startListenerThread();
     }

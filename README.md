@@ -1,29 +1,29 @@
 # Nova Remote Desktop
 
-A Java remote desktop application for controlling a machine over a trusted local network.
+Java remote desktop application for controlling a machine over a trusted local network.
 
-It includes a version-checked connection handshake, connection status feedback, and a Swing UI for hosting and viewing remote sessions.
+Version 2.0 introduces a redesigned Host and Client interface plus session PIN authentication during connection handshake.
 
 ## Features
 
 - Host or connect to a remote session on the same network.
-- View the host screen in a live client window.
-- Capture mouse and keyboard input from the client.
-- Adjust compression quality for better performance on slower links.
-- Use the same codebase on Windows, Linux, or macOS with a JDK installed.
+- Session PIN authentication for connection approval.
+- Live screen streaming with remote mouse and keyboard control.
+- Adjustable compression quality for performance tuning.
+- Cross-platform scripts for Windows, Linux, and macOS.
 
 ## Requirements
 
-- JDK 8 or higher. You need `javac`, not just a JRE.
-- A trusted network connection between the host and client.
+- JDK 8 or higher (`javac` required).
+- Trusted network connectivity between host and client.
 
 ## Quick Start
 
 ### Windows
 
 ```powershell
-.\build.bat
-.\run.bat
+.\\build.bat
+.\\run.bat
 ```
 
 ### Linux / macOS
@@ -34,82 +34,87 @@ chmod +x build.sh run.sh
 ./run.sh
 ```
 
-The build creates an `out/` directory with compiled classes. It is generated and should not be committed.
+The build creates `out/` with compiled classes. It is generated output and should not be committed.
 
 ## Usage
 
 ### Host a session
 
-1. Start the app and choose Host a Session.
-2. Share the host IP address with the person who will connect.
-3. Wait for the client to connect.
-4. Use the quality slider to balance clarity and responsiveness.
+1. Launch the app and click Host a session.
+2. Share Host IP and Session PIN with the remote user.
+3. Keep the Host Control Deck open while connected.
+4. Adjust quality slider when needed.
 
 ### Connect to a host
 
-1. Start the app and choose Connect to Host.
-2. Enter the host IP address.
-3. Accept the connection if prompted.
-4. Click the viewer to begin controlling the remote machine.
+1. Launch the app and click Connect to a host.
+2. Enter the host IP and the 6-digit Session PIN.
+3. After connection, click the viewer to capture input.
+4. Press Esc to release focus.
 
 ### Local testing
 
-You can test both roles on one computer by opening two terminals:
+1. Open terminal 1 and start Host a session.
+2. Open terminal 2 and connect to `127.0.0.1` with the host PIN.
 
-1. Terminal 1: start the app and choose Host a Session.
-2. Terminal 2: start the app and choose Connect to Host with `127.0.0.1`.
+## Screenshots
+
+Add screenshots under `docs/screenshots/` and use this section to showcase the new v2.0 UI:
+
+```markdown
+![Host Control Deck v2.0](docs/screenshots/host-v2.png)
+![Client Viewport v2.0](docs/screenshots/client-v2.png)
+```
 
 ## Project Structure
 
-```
+```text
 .
-├── build.bat
-├── build.sh
-├── run.bat
-├── run.sh
-└── src/main/java/remotedesktop/
-    ├── Main.java
-    ├── common/
-    │   ├── Config.java
-    │   ├── InputData.java
-    │   ├── Message.java
-    │   ├── MessageListener.java
-    │   ├── MessageType.java
-    │   └── NetworkHandler.java
-    ├── client/
-    │   ├── Client.java
-    │   ├── ClientConnection.java
-    │   ├── ImageDecoder.java
-    │   ├── InputCapture.java
-    │   ├── InputSender.java
-    │   └── ScreenViewer.java
-    ├── host/
-    │   ├── Host.java
-    │   ├── HostServer.java
-    │   ├── ImageCompressor.java
-    │   ├── InputSimulator.java
-    │   └── ScreenCapture.java
-    └── ui/
-        ├── ClientPanel.java
-        ├── HostPanel.java
-        ├── MainMenu.java
-        └── UiTheme.java
+|-- build.bat
+|-- build.sh
+|-- run.bat
+|-- run.sh
+`-- src/main/java/remotedesktop/
+    |-- Main.java
+    |-- common/
+    |   |-- Config.java
+    |   |-- InputData.java
+    |   |-- Message.java
+    |   |-- MessageListener.java
+    |   |-- MessageType.java
+    |   `-- NetworkHandler.java
+    |-- client/
+    |   |-- Client.java
+    |   |-- ClientConnection.java
+    |   |-- ImageDecoder.java
+    |   |-- InputCapture.java
+    |   |-- InputSender.java
+    |   `-- ScreenViewer.java
+    |-- host/
+    |   |-- Host.java
+    |   |-- HostServer.java
+    |   |-- ImageCompressor.java
+    |   |-- InputSimulator.java
+    |   `-- ScreenCapture.java
+    `-- ui/
+        |-- ClientPanel.java
+        |-- HostPanel.java
+        |-- MainMenu.java
+        `-- UiTheme.java
 ```
 
 ## Troubleshooting
 
-- Cannot connect: make sure the host app is running first and listening.
-- Firewall blocking: allow Java through your firewall or test on a trusted local network.
-- High latency: lower the quality slider on the host side or reduce `FRAME_RATE` in `Config.java`.
-- Black screen in the viewer: reconnect after the client listener is ready.
-- Connection rejected: make sure both sides are running the same app version.
-- Port already in use: change `DEFAULT_PORT` in `Config.java` to another value like `5901`.
+- Cannot connect: verify the host is listening before the client attempts to connect.
+- Invalid PIN: confirm you entered the current 6-digit Session PIN shown on host.
+- Version mismatch: both sides must run the same app version.
+- Firewall issue: allow Java through firewall for local-network testing.
+- High latency: lower stream quality or reduce `FRAME_RATE` in `Config.java`.
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE).
+MIT License. See [LICENSE](LICENSE).
 
 ## Contributing
 
-Pull requests are welcome. Keep changes focused, cross-platform where possible, and avoid committing generated build output.
-#
+Pull requests are welcome. Keep changes focused and avoid committing generated files.
